@@ -1,0 +1,28 @@
+# Dependencies
+mobile-app/node_modules/
+node_modules/
+
+# Expo
+mobile-app/.expo/
+mobile-app/dist/
+*.hbc
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Environment
+.env
+.env.local
+
+# Build
+*.apk
+*.aab
+*.ipa
+
+# IDE
+.vscode/
+.idea/
+
+# Zip
+*.zip

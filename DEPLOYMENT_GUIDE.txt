@@ -1,0 +1,459 @@
+# ============================================================
+#  URBAN COMMUNITY HUB — COMPLETE DEPLOYMENT GUIDE
+#  Save this file. Follow each step in order.
+# ============================================================
+
+
+# ────────────────────────────────────────────────────────────
+#  STEP 1: CREATE SUPABASE PROJECT (5 minutes)
+# ────────────────────────────────────────────────────────────
+
+  1. Open your browser and go to:
+     https://supabase.com
+
+  2. Click "Sign In" (use your GitHub account — it's the fastest)
+
+  3. Once logged in, click the green "New Project" button
+
+  4. Fill in these details:
+     • Organization:   Select your personal org (or create one)
+     • Project Name:   urban-community-hub
+     • Database Password: Create a strong password
+       ⚠️ IMPORTANT: Save this password somewhere safe — you'll need it later
+     • Region: Pick the closest to you
+       - India → Mumbai (ap-south-1)
+       - US → US East (us-east-1)
+       - Europe → Frankfurt (eu-central-1)
+
+  5. Click "Create new project"
+     Wait about 2 minutes for it to finish setting up.
+
+  6. GET YOUR API KEYS:
+     • In the left sidebar, click "Settings" → then click "API"
+     • You'll see two important values:
+
+     ┌─────────────────────────────────────────────────────────┐
+     │  Project URL:     https://abcxyz.supabase.co            │
+     │  anon public key: eyJhbGciOiJIUzI1NiIsInR5cCI6...      │
+     └─────────────────────────────────────────────────────────┘
+
+     Copy both of these values.
+
+  7. PASTE INTO YOUR CODE:
+     • Open this file in VS Code:
+       d:\UrbanSociety\mobile-app\utils\constants.ts
+     • Go to the LAST 2 lines (lines 160-161)
+     • Replace the placeholder values:
+
+     BEFORE:
+       export const SUPABASE_URL = 'https://your-project.supabase.co';
+       export const SUPABASE_ANON_KEY = 'your-anon-key';
+
+     AFTER:
+       export const SUPABASE_URL = 'https://abcxyz.supabase.co';
+       export const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIs...your-actual-key';
+
+  ✅ Step 1 DONE
+
+
+# ────────────────────────────────────────────────────────────
+#  STEP 2: RUN DATABASE MIGRATION (5 minutes)
+# ────────────────────────────────────────────────────────────
+
+  This step creates all 11 database tables your app needs.
+
+  1. In your Supabase Dashboard, click "SQL Editor" in the left sidebar
+
+  2. Click "New Query" (top right)
+
+  3. Open this file on your computer:
+     d:\UrbanSociety\supabase\migrations\001_initial_schema.sql
+
+  4. Select ALL the text in that file (Ctrl+A) and copy it (Ctrl+C)
+
+  5. Paste it into the Supabase SQL Editor (Ctrl+V)
+
+  6. Click the "Run" button (or press Ctrl+Enter)
+
+  7. You should see: "Success. No rows returned"
+     This is NORMAL — it means everything was created.
+
+  8. VERIFY IT WORKED:
+     • Click "Table Editor" in the left sidebar
+     • You should see these 11 tables:
+
+     ┌──────────────────────┬──────────────────────┐
+     │  profiles            │  complaints          │
+     │  facilities          │  facility_slots      │
+     │  bookings            │  payments            │
+     │  notices             │  service_providers   │
+     │  jobs                │  reviews             │
+     │  repair_requests     │                      │
+     └──────────────────────┴──────────────────────┘
+
+     • Click on "facilities" — you should see 8 rows:
+       Gym, Hall, Garden, Pool, Club House, Tennis Court,
+       Playground, Library
+
+     • Click on "facility_slots" — you should see many rows
+       (time slots for the next 14 days)
+
+  ✅ Step 2 DONE
+
+
+# ────────────────────────────────────────────────────────────
+#  STEP 3: CREATE STORAGE BUCKETS (3 minutes)
+# ────────────────────────────────────────────────────────────
+
+  Storage buckets are where your app saves uploaded photos.
+
+  1. In Supabase Dashboard, click "Storage" in the left sidebar
+
+  2. Click "New Bucket" and create these 3 buckets ONE BY ONE:
+
+     ┌─────────────────────┬────────────┬───────────────────────┐
+     │  Bucket Name        │  Public?   │  What It's For        │
+     ├─────────────────────┼────────────┼───────────────────────┤
+     │  complaint-images   │  YES ✅     │  Complaint photos     │
+     │  avatars            │  YES ✅     │  Profile pictures     │
+     │  receipts           │  NO  ❌     │  Payment receipts     │
+     └─────────────────────┴────────────┴───────────────────────┘
+
+     For each bucket:
+     • Type the exact name (lowercase, with hyphens)
+     • Toggle "Public bucket" ON for complaint-images and avatars
+     • Click "Create bucket"
+
+  3. SET UPLOAD POLICIES (for the 2 public buckets):
+     For "complaint-images" and "avatars":
+     • Click on the bucket name
+     • Click the "Policies" tab
+     • Click "Add Policy" → "For full customization"
+     • Policy name: Allow authenticated uploads
+     • Allowed operations: check SELECT and INSERT
+     • Target roles: authenticated
+     • Policy definition: (auth.role() = 'authenticated')
+     • Click "Save"
+
+  ✅ Step 3 DONE
+
+
+# ────────────────────────────────────────────────────────────
+#  STEP 4: ENABLE PHONE AUTHENTICATION (5 minutes)
+# ────────────────────────────────────────────────────────────
+
+  This lets users log in with their phone number + OTP.
+
+  1. In Supabase Dashboard, click "Authentication" in the left sidebar
+  2. Click "Providers" tab
+  3. Find "Phone" in the list and click to expand it
+  4. Toggle it ON
+
+  ┌─────────────────────────────────────────────────────────────┐
+  │  FOR TESTING (Recommended to start with):                   │
+  │                                                             │
+  │  • Go to Authentication → Settings                          │
+  │  • Scroll down to "Phone Auth" section                      │
+  │  • Under "Test Phone Numbers", add your number:             │
+  │    Phone: +91XXXXXXXXXX    OTP: 123456                      │
+  │  • Now when you log in with that number, use OTP: 123456    │
+  │  • No SMS is actually sent — perfect for development!       │
+  └─────────────────────────────────────────────────────────────┘
+
+  ┌─────────────────────────────────────────────────────────────┐
+  │  FOR PRODUCTION (Later, when you have real users):          │
+  │                                                             │
+  │  1. Go to https://www.twilio.com/try-twilio                 │
+  │  2. Create an account and get a phone number                │
+  │  3. Find your Account SID and Auth Token in Twilio Console  │
+  │  4. In Supabase Phone settings, enter:                      │
+  │     • Twilio Account SID: ACxxxxxxxxxxxxxxxxx               │
+  │     • Twilio Auth Token: your-auth-token                    │
+  │     • Twilio Phone Number: +1XXXXXXXXXX                     │
+  │  5. SMS OTPs will now be sent to real phone numbers         │
+  │     (costs about ₹0.50 per SMS)                             │
+  └─────────────────────────────────────────────────────────────┘
+
+  ✅ Step 4 DONE
+
+
+# ────────────────────────────────────────────────────────────
+#  STEP 5: DEPLOY EDGE FUNCTIONS (10 minutes)
+# ────────────────────────────────────────────────────────────
+
+  Edge Functions are server-side code that runs on Supabase.
+  Your app has 4 functions: AI classification, payments, notifications.
+
+  STEP 5a: Install Supabase CLI
+  Open PowerShell and run:
+
+     npm install -g supabase
+
+  STEP 5b: Login to Supabase CLI
+  Run:
+
+     supabase login
+
+  This opens your browser — click "Authorize" to log in.
+
+  STEP 5c: Find your Project Reference ID
+  • Go to Supabase Dashboard → Settings → General
+  • Copy the "Reference ID" (the short code like "abcxyz")
+
+  STEP 5d: Link your project
+  Run (replace YOUR_PROJECT_REF with your actual ref):
+
+     cd d:\UrbanSociety
+     supabase link --project-ref YOUR_PROJECT_REF
+
+  Enter your database password when asked.
+
+  STEP 5e: Set secrets (API keys for external services)
+  Run these commands one by one:
+
+     supabase secrets set RAZORPAY_KEY_ID=rzp_test_xxxxxxxxxxxx
+     supabase secrets set RAZORPAY_KEY_SECRET=your_razorpay_secret_here
+     supabase secrets set AI_SERVICE_URL=https://your-username-urban-community-ai.hf.space
+
+  ┌─────────────────────────────────────────────────────────────┐
+  │  WHERE TO GET RAZORPAY KEYS:                                │
+  │                                                             │
+  │  1. Go to https://dashboard.razorpay.com                    │
+  │  2. Sign up / Log in                                        │
+  │  3. Go to Settings → API Keys                               │
+  │  4. Click "Generate Test Key"                               │
+  │  5. Copy the Key ID (starts with rzp_test_)                 │
+  │     and the Key Secret                                      │
+  │                                                             │
+  │  ⚠️ Use TEST mode keys first! Switch to LIVE when ready.   │
+  └─────────────────────────────────────────────────────────────┘
+
+  STEP 5f: Deploy the functions
+  Run these commands one by one:
+
+     supabase functions deploy classify-complaint
+     supabase functions deploy create-payment
+     supabase functions deploy verify-payment
+     supabase functions deploy send-notification
+
+  Each should print: "Function deployed successfully"
+
+  ✅ Step 5 DONE
+
+
+# ────────────────────────────────────────────────────────────
+#  STEP 6: DEPLOY AI SERVICE TO HUGGINGFACE (10 minutes)
+# ────────────────────────────────────────────────────────────
+
+  This deploys your AI complaint classifier to the cloud.
+
+  1. Go to https://huggingface.co → Sign up or Sign in
+
+  2. Click your profile icon → "New Space"
+
+  3. Fill in:
+     • Space name: urban-community-ai
+     • SDK: Docker
+     • Hardware: Free CPU Basic
+     • Visibility: Public (required for free tier)
+
+  4. Click "Create Space"
+
+  5. It gives you a Git clone URL. Open PowerShell:
+
+     cd d:\UrbanSociety
+     git clone https://huggingface.co/spaces/YOUR_USERNAME/urban-community-ai temp-space
+
+  6. Copy your AI files into it:
+
+     Copy-Item d:\UrbanSociety\ai-service\* -Destination .\temp-space\ -Recurse -Force
+
+  7. Push to HuggingFace:
+
+     cd temp-space
+     git add .
+     git commit -m "Deploy AI service"
+     git push
+
+  8. Go back to HuggingFace → your Space page
+     Wait 5-10 minutes for it to build.
+     When the status shows "Running", your AI is live!
+
+  9. Your AI URL is:
+     https://YOUR_USERNAME-urban-community-ai.hf.space
+
+  10. Update the Edge Function secret:
+
+     supabase secrets set AI_SERVICE_URL=https://YOUR_USERNAME-urban-community-ai.hf.space
+
+  ┌─────────────────────────────────────────────────────────────┐
+  │  NOTE: Free HuggingFace Spaces sleep after 48 hours of     │
+  │  inactivity. First request after sleep takes ~30 seconds.   │
+  │  This is fine for development/demo purposes.                │
+  └─────────────────────────────────────────────────────────────┘
+
+  ✅ Step 6 DONE
+
+
+# ────────────────────────────────────────────────────────────
+#  STEP 7: TEST THE APP ON YOUR PHONE (5 minutes)
+# ────────────────────────────────────────────────────────────
+
+  1. Install "Expo Go" app on your phone:
+     • Android: Play Store → search "Expo Go"
+     • iPhone: App Store → search "Expo Go"
+
+  2. Open PowerShell and run:
+
+     cd d:\UrbanSociety\mobile-app
+     npx expo start
+
+  3. A QR code appears in the terminal.
+     • Android: Open Expo Go → scan the QR code
+     • iPhone: Open Camera app → scan the QR code
+
+  4. The app should load on your phone!
+
+  TEST CHECKLIST:
+  ┌─────────────────────────────────────────────────────────────┐
+  │  [ ] App shows login screen                                 │
+  │  [ ] Can sign up with phone number + OTP (use 123456)       │
+  │  [ ] After signup, lands on Resident Dashboard              │
+  │  [ ] Dashboard shows stats and quick actions                │
+  │  [ ] Complaints tab → can create a new complaint            │
+  │  [ ] Facilities tab → shows 8 facilities (Gym, Pool, etc.) │
+  │  [ ] Can select a date and see time slots                   │
+  │  [ ] Payments tab → shows payment history                   │
+  │  [ ] More tab → Notices, Services, Profile sections work    │
+  └─────────────────────────────────────────────────────────────┘
+
+  ✅ Step 7 DONE
+
+
+# ────────────────────────────────────────────────────────────
+#  STEP 8: BUILD APK FOR SHARING (15 minutes)
+# ────────────────────────────────────────────────────────────
+
+  This creates an Android APK file you can share with anyone.
+
+  STEP 8a: Install EAS CLI
+  Open PowerShell:
+
+     npm install -g eas-cli
+
+  STEP 8b: Login to Expo
+
+     eas login
+
+  Enter your Expo account credentials (create one at expo.dev if needed)
+
+  STEP 8c: Build the APK
+
+     cd d:\UrbanSociety\mobile-app
+     eas build --platform android --profile preview
+
+  • First time: It asks "Would you like to create a project?" → Yes
+  • It uploads your code to Expo's cloud and builds it there
+  • Takes about 10-15 minutes
+  • When done, it shows a download URL like:
+    https://expo.dev/artifacts/eas/xxxxx.apk
+
+  STEP 8d: Download and share
+  • Click the URL to download the .apk file
+  • Share via WhatsApp, Google Drive, email, etc.
+  • Recipients install it on their Android phone
+    (they may need to allow "Install from unknown sources")
+
+  ✅ Step 8 DONE
+
+
+# ────────────────────────────────────────────────────────────
+#  STEP 9: CREATE TEST USERS (5 minutes)
+# ────────────────────────────────────────────────────────────
+
+  Create one account for each role to test everything:
+
+  RESIDENT (Normal signup):
+  • Open app → Sign Up → Select "Resident" → Fill details → Submit
+  • This is the default flow, no extra setup needed
+
+  ADMIN (Needs manual DB update):
+  • Sign up as a regular user first
+  • Then go to Supabase Dashboard → Table Editor → profiles
+  • Find your row → click on it
+  • Change the "role" field from "resident" to "admin"
+  • Save
+  • Log out and log back in → you'll see the Admin Dashboard
+
+  SERVICE PROVIDER (Needs DB update + provider record):
+  • Sign up as a regular user first
+  • In Supabase → profiles table → change role to "provider"
+  • Then go to the "service_providers" table
+  • Click "Insert Row" and add:
+    - user_id: (paste the user's UUID from profiles table)
+    - service_type: plumber (or electrician, maid, etc.)
+    - is_available: true
+  • Log out and log back in → you'll see the Provider Dashboard
+
+  ✅ Step 9 DONE
+
+
+# ────────────────────────────────────────────────────────────
+#  TROUBLESHOOTING
+# ────────────────────────────────────────────────────────────
+
+  PROBLEM: "Network request failed" error
+  SOLUTION: Check that SUPABASE_URL and SUPABASE_ANON_KEY are
+            correct in utils/constants.ts
+
+  PROBLEM: Login OTP not arriving on phone
+  SOLUTION: Use test phone numbers in Supabase Auth settings.
+            Set OTP to 123456 for development.
+
+  PROBLEM: Facilities list is empty
+  SOLUTION: The SQL migration didn't run properly.
+            Re-run it in the SQL Editor.
+
+  PROBLEM: Edge function errors
+  SOLUTION: Run: supabase functions logs FUNCTION_NAME
+            to see what went wrong.
+
+  PROBLEM: AI service not responding
+  SOLUTION: HuggingFace free tier sleeps after 48h.
+            Visit your Space page to wake it up.
+            First request after wake-up takes ~30 seconds.
+
+  PROBLEM: APK build fails
+  SOLUTION: Run with cache clear:
+            eas build --platform android --profile preview --clear-cache
+
+  PROBLEM: "Module not found" in Expo
+  SOLUTION: Delete node_modules and reinstall:
+            Remove-Item node_modules -Recurse -Force
+            npm install
+
+
+# ────────────────────────────────────────────────────────────
+#  COST BREAKDOWN
+# ────────────────────────────────────────────────────────────
+
+  ┌──────────────────────┬────────────────────────────────────┐
+  │  Service             │  Cost                              │
+  ├──────────────────────┼────────────────────────────────────┤
+  │  Supabase            │  FREE (50K requests/month)         │
+  │  Expo / EAS Build    │  FREE (30 builds/month)            │
+  │  HuggingFace Spaces  │  FREE (CPU, sleeps after 48h)      │
+  │  Razorpay            │  FREE in test mode                 │
+  │                      │  2% per transaction in production  │
+  │  Twilio SMS          │  ~₹0.50 per SMS (production only)  │
+  ├──────────────────────┼────────────────────────────────────┤
+  │  TOTAL FOR DEV       │  ₹0 (completely free)              │
+  └──────────────────────┴────────────────────────────────────┘
+
+  Everything is 100% free for development and testing.
+  You only start paying when you go to production with real users.
+
+
+# ════════════════════════════════════════════════════════════
+#  🎉 CONGRATULATIONS! Your app is now fully deployed!
+# ════════════════════════════════════════════════════════════
