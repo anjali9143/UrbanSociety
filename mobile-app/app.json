@@ -1,0 +1,54 @@
+{
+  "expo": {
+    "name": "Urban Community Hub",
+    "slug": "urban-community-hub",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "dark",
+    "scheme": "urban-community-hub",
+    "newArchEnabled": true,
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#12121d"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.urbancommunity.hub"
+    },
+    "android": {
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#12121d"
+      },
+      "edgeToEdgeEnabled": true,
+      "package": "com.urbancommunity.hub",
+      "permissions": [
+        "android.permission.RECORD_AUDIO"
+      ]
+    },
+    "web": {
+      "favicon": "./assets/favicon.png",
+      "bundler": "metro"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Allow Urban Community Hub to access your photos for complaint images.",
+          "cameraPermission": "Allow Urban Community Hub to access your camera to take complaint photos."
+        }
+      ],
+      "expo-font"
+    ],
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "3a906b93-b31a-4df7-ba6d-2a90b5c7ac4d"
+      }
+    }
+  }
+}
